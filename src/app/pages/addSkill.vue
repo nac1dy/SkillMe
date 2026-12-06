@@ -7,6 +7,7 @@ const description = ref('')
 const selectedColor = ref('')
 const showColorPalette = ref(false)
 const statusMessage = ref('')
+const skills = useSkills()
 
 const hexagonLabel = computed(() => {
   const trimmed = skillName.value.trim()
@@ -45,13 +46,38 @@ function resetColor() {
   statusMessage.value = 'Color reset to default.'
 }
 
+function getNextSkillPosition() {
+  const outerSkills = skills.value.filter(skill => skill.id !== 0)
+  const positions = Array.from({ length: 8 }, (_, index) => {
+    const angle = -Math.PI / 2 + index * Math.PI / 4
+    return {
+      x: 50 + Math.cos(angle) * 30,
+      y: 50 + Math.sin(angle) * 30
+    }
+  })
+
+  return positions.find(position =>
+    outerSkills.every(skill => Math.hypot(skill.x - position.x, skill.y - position.y) >= 20)
+  ) ?? positions[outerSkills.length % positions.length]
+}
+
 async function saveSkill() {
-  if (!skillName.value.trim()) {
+  const name = skillName.value.trim()
+  if (!name) {
     statusMessage.value = 'Please enter a skill name.'
     return
   }
 
-  statusMessage.value = `Skill "${skillName.value.trim()}" saved.`
+  const position = getNextSkillPosition()
+  skills.value.push({
+    id: Math.max(...skills.value.map(skill => skill.id)) + 1,
+    name,
+    category: category.value.trim(),
+    description: description.value.trim(),
+    borderColor: selectedColor.value || '#6366f1',
+    ...position
+  })
+
   await navigateTo('/')
 }
 

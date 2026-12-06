@@ -4,6 +4,8 @@
     <!-- Hauptbereich -->
     <main class="main-content">
 
+      <SkillGraph />
+
       <!-- Suchbutton -->
       <button class="search-button">
         🔍

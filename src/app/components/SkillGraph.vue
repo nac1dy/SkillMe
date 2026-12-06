@@ -1,0 +1,228 @@
+<script setup>
+import SkillNode from './SkillNode.vue'
+
+const skills = useSkills()
+const connections = computed(() =>
+  skills.value
+    .filter(skill => skill.id !== 0)
+    .map(skill => ({ from: 0, to: skill.id }))
+)
+const selectedSkill = ref(null)
+
+function selectSkill(skill) {
+  selectedSkill.value = skill
+}
+
+function getSkill(id) {
+  return skills.value.find(skill => skill.id === id)
+}
+
+const graphElement = ref(null)
+const graphSize = ref({ width: 520, height: 420 })
+
+onMounted(() => {
+  const updateSize = () => {
+    if (!graphElement.value) return
+
+    const rect = graphElement.value.getBoundingClientRect()
+    graphSize.value = { width: rect.width, height: rect.height }
+  }
+
+  updateSize()
+
+  const resizeObserver = new ResizeObserver(updateSize)
+  resizeObserver.observe(graphElement.value)
+
+  onBeforeUnmount(() => resizeObserver.disconnect())
+})
+
+function getSkillPosition(skill) {
+  return {
+    x: skill.x / 100 * graphSize.value.width,
+    y: skill.y / 100 * graphSize.value.height
+  }
+}
+
+function getHexagonEdgePoint(from, to) {
+  const origin = getSkillPosition(from)
+  const target = getSkillPosition(to)
+  const vertices = [
+    { x: 0, y: -45 },
+    { x: 40, y: -22.5 },
+    { x: 40, y: 22.5 },
+    { x: 0, y: 45 },
+    { x: -40, y: 22.5 },
+    { x: -40, y: -22.5 }
+  ]
+
+  const direction = {
+    x: target.x - origin.x,
+    y: target.y - origin.y
+  }
+  let nearestIntersection = Infinity
+  let edgePoint = target
+
+  for (let index = 0; index < vertices.length; index++) {
+    const edgeStart = vertices[index]
+    const edgeEnd = vertices[(index + 1) % vertices.length]
+    const edgeVector = {
+      x: edgeEnd.x - edgeStart.x,
+      y: edgeEnd.y - edgeStart.y
+    }
+    const cross = (a, b) => a.x * b.y - a.y * b.x
+    const denominator = cross(direction, edgeVector)
+
+    if (Math.abs(denominator) < 0.0001) continue
+
+    const edgeToOrigin = edgeStart
+    const rayDistance = cross(edgeToOrigin, edgeVector) / denominator
+    const edgeDistance = cross(edgeToOrigin, direction) / denominator
+
+    if (
+      rayDistance >= 0 &&
+      rayDistance < nearestIntersection &&
+      edgeDistance >= 0 &&
+      edgeDistance <= 1
+    ) {
+      nearestIntersection = rayDistance
+      edgePoint = {
+        x: origin.x + direction.x * rayDistance,
+        y: origin.y + direction.y * rayDistance
+      }
+    }
+  }
+
+  return edgePoint
+}
+
+function getConnectionPoints(connection) {
+  const from = getSkill(connection.from)
+  const to = getSkill(connection.to)
+
+  return {
+    start: getHexagonEdgePoint(from, to),
+    end: getHexagonEdgePoint(to, from)
+  }
+}
+</script>
+
+<template>
+  <div ref="graphElement" class="skill-graph">
+
+    <!-- Verbindungslinien -->
+    <svg
+      class="connections"
+      :viewBox="`0 0 ${graphSize.width} ${graphSize.height}`"
+    >
+      <line
+        v-for="connection in connections"
+        :key="`${connection.from}-${connection.to}`"
+        :x1="getConnectionPoints(connection).start.x"
+        :y1="getConnectionPoints(connection).start.y"
+        :x2="getConnectionPoints(connection).end.x"
+        :y2="getConnectionPoints(connection).end.y"
+        stroke="white"
+        stroke-width="2"
+      />
+    </svg>
+
+    <!-- Skills -->
+    <div
+      v-for="skill in skills"
+      :key="skill.id"
+      class="node-position"
+      :style="{
+        left: skill.x + '%',
+        top: skill.y + '%'
+      }"
+    >
+      <SkillNode
+        :name="skill.name"
+        :border-color="skill.borderColor"
+        @click="selectSkill(skill)"
+      />
+    </div>
+
+    <section v-if="selectedSkill" class="skill-details" aria-live="polite">
+      <button
+        type="button"
+        class="skill-details__close"
+        aria-label="Beschreibung schließen"
+        @click="selectedSkill = null"
+      >
+        ×
+      </button>
+      <h2>{{ selectedSkill.name }}</h2>
+      <p>{{ selectedSkill.description || 'Keine Beschreibung hinterlegt.' }}</p>
+    </section>
+
+  </div>
+</template>
+
+<style scoped>
+.skill-graph {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: min(100%, 550px);
+  height: min(100%, 620px);
+  transform: translate(-50%, -50%);
+}
+
+.connections {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  pointer-events: none;
+}
+
+.node-position {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.skill-details {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  left: 50%;
+  width: min(360px, calc(100% - 32px));
+  padding: 16px 40px 16px 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-medium);
+  background-color: var(--color-background);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 30%);
+}
+
+.skill-details h2 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}
+
+.skill-details p {
+  margin: 0;
+  color: var(--color-text-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.skill-details__close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: var(--radius-small);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.skill-details__close:hover {
+  background-color: var(--color-surface);
+}
+</style>
