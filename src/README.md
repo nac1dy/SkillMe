@@ -2,6 +2,13 @@
 
 Look at the [Nuxt documentation](https://nuxt.com/docs/getting-started/introduction) to learn more.
 
+## Widget-Design
+
+Die interne [Widget-Designvorlage](./docs/widget-design.md) beschreibt den
+empfohlenen Aufbau für neue Widgets. Wiederverwendbare Widget-Klassen und
+Design-Tokens liegen in `app/assets/css/main.css`. Die Vorlage ist eine
+Markdown-Datei und keine Website-Route.
+
 ## Setup
 
 Make sure to install dependencies:
