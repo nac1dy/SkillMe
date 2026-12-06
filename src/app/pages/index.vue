@@ -10,9 +10,9 @@
       </button>
 
       <!-- Skill hinzufügen -->
-      <button class="add-button">
+      <NuxtLink to="/addSkill" class="add-button" aria-label="Add skill">
         +
-      </button>
+      </NuxtLink>
 
     </main>
 
