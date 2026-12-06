@@ -480,6 +480,16 @@ button {
   margin: 12px 0;
 }
 
+.easy-search-results {
+  max-height: min(40vh, 320px);
+  overflow-y: auto;
+  padding-bottom: 0;
+}
+
+.easy-search-results > .search-status {
+  margin-bottom: 12px;
+}
+
 .settings-page {
   align-items: flex-start;
 }

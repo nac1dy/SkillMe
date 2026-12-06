@@ -1,18 +1,25 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { useAppSettings } from '../composables/useAppSettings'
-import { skillTree, useSkillSearch } from '../composables/useSkillSearch'
+import { useSkillSearch } from '../composables/useSkillSearch'
 
-const { easyQuery, activeEasyQuery, searchSkills } = useSkillSearch()
+const { easyQuery, activeEasyQuery, searchSkills, skillTree } = useSkillSearch()
 const { settings } = useAppSettings()
 const easySearchOpen = ref(false)
 
 const easySearchResults = computed(() =>
+  searchSkills(easyQuery.value),
+)
+const easySearchSkillCount = computed(() =>
+  easySearchResults.value.categories.reduce((count, category) => count + category.skills.length, 0),
+)
+const appliedEasySearchResults = computed(() =>
   searchSkills(activeEasyQuery.value),
 )
 const matchedSkillIds = computed(() =>
-  new Set(easySearchResults.value.categories.flatMap(category => category.skills.map(skill => skill.id))),
+  appliedEasySearchResults.value.categories.flatMap(category => category.skills.map(skill => skill.id)),
 )
+const selectedSkillId = ref<string | null>(null)
 
 function openSearch() {
   if (settings.value.easySearch) {
@@ -24,7 +31,12 @@ function openSearch() {
 }
 
 function runEasySearch() {
-  activeEasyQuery.value = easyQuery.value.trim()
+  const query = easyQuery.value.trim()
+  const matches = searchSkills(query).categories.flatMap(category => category.skills)
+
+  activeEasyQuery.value = query
+  selectedSkillId.value = matches.length === 1 ? matches[0].id : null
+  easySearchOpen.value = false
 }
 </script>
 
@@ -40,26 +52,16 @@ function runEasySearch() {
       <p v-if="skillTree.length === 0" class="search-status" role="status">
         Skills werden hier angezeigt, sobald Daten hinterlegt sind.
       </p>
-      <p v-else-if="activeEasyQuery && matchedSkillIds.size === 0" class="search-status" role="status">
+      <p v-else-if="activeEasyQuery && matchedSkillIds.length === 0" class="search-status" role="status">
         Keine Skills für „{{ activeEasyQuery }}“ gefunden.
       </p>
 
-      <div class="skill-tree">
-        <section v-for="category in skillTree" :key="category.id" class="skill-tree__branch">
-          <h2 class="skill-tree__category">{{ category.name }}</h2>
-          <ul class="skill-tree__list">
-            <li
-              v-for="skill in category.skills"
-              :key="skill.id"
-              class="skill-tree__node"
-              :class="{ 'skill-tree__node--matched': matchedSkillIds.has(skill.id) && activeEasyQuery }"
-            >
-              <span class="skill-tree__name">{{ skill.name }}</span>
-              <span class="skill-tree__description">{{ skill.description }}</span>
-            </li>
-          </ul>
-        </section>
-      </div>
+      <SkillGraph
+        v-if="skillTree.length > 0"
+        :matched-skill-ids="matchedSkillIds"
+        :selected-skill-id="selectedSkillId"
+        :search-active="Boolean(activeEasyQuery)"
+      />
 
       <button class="search-button" type="button" aria-label="Skills suchen" @click="openSearch">
         <span aria-hidden="true">🔍</span>
@@ -95,13 +97,38 @@ function runEasySearch() {
               <button class="widget-button widget-button--primary" type="submit">Suchen</button>
             </div>
           </form>
-          <p class="search-hint">Ergebnisse werden direkt im Skill-Baum hervorgehoben.</p>
-          <p v-if="activeEasyQuery && skillTree.length === 0" class="search-status" role="status">
+          <p v-if="skillTree.length === 0" class="search-status" role="status">
             Es sind noch keine Skills zum Durchsuchen hinterlegt.
           </p>
-          <p v-else-if="activeEasyQuery" class="search-status" role="status">
-            {{ matchedSkillIds.size }} passende Skills
+          <p v-else-if="!easyQuery.trim()" class="search-status" role="status">
+            Gib einen Suchbegriff ein, um passende Skills zu sehen.
           </p>
+          <p v-else-if="easySearchResults.categories.length === 0" class="search-status" role="status">
+            Keine passenden Skills gefunden.
+          </p>
+          <div v-else class="skill-tree easy-search-results" aria-live="polite">
+            <p class="search-status">{{ easySearchSkillCount }} passende Skills</p>
+            <section
+              v-for="category in easySearchResults.categories"
+              :key="category.id"
+              class="skill-tree__branch"
+            >
+              <h3 class="skill-tree__category">{{ category.name }}</h3>
+              <ul class="skill-tree__list">
+                <li
+                  v-for="skill in category.skills"
+                  :key="skill.id"
+                >
+                  <div class="skill-tree__node skill-tree__node--matched">
+                    <span class="skill-tree__name">{{ skill.name }}</span>
+                    <span class="skill-tree__description">
+                      {{ skill.description || 'Keine Beschreibung hinterlegt.' }}
+                    </span>
+                  </div>
+                </li>
+              </ul>
+            </section>
+          </div>
         </section>
       </div>
     </main>

@@ -1,13 +1,35 @@
 <script setup>
 import SkillNode from './SkillNode.vue'
 
+const props = defineProps({
+  matchedSkillIds: {
+    type: Array,
+    default: () => [],
+  },
+  searchActive: {
+    type: Boolean,
+    default: false,
+  },
+  selectedSkillId: {
+    type: [String, Number],
+    default: null,
+  },
+})
+
 const skills = useSkills()
+const matchedSkillIdSet = computed(() => new Set(props.matchedSkillIds))
 const connections = computed(() =>
   skills.value
     .filter(skill => skill.id !== 0)
     .map(skill => ({ from: 0, to: skill.id }))
 )
 const selectedSkill = ref(null)
+
+watch(() => props.selectedSkillId, (id) => {
+  selectedSkill.value = id === null
+    ? null
+    : skills.value.find(skill => String(skill.id) === String(id)) ?? null
+}, { immediate: true })
 
 function selectSkill(skill) {
   selectedSkill.value = skill
@@ -139,6 +161,7 @@ function getConnectionPoints(connection) {
       <SkillNode
         :name="skill.name"
         :border-color="skill.borderColor"
+        :is-matched="(props.searchActive && matchedSkillIdSet.has(String(skill.id))) || String(props.selectedSkillId) === String(skill.id)"
         @click="selectSkill(skill)"
       />
     </div>

@@ -1,4 +1,6 @@
-export interface Skill {
+import { computed } from 'vue'
+
+interface Skill {
   id: string
   name: string
   description: string
@@ -12,17 +14,36 @@ export interface SkillCategory {
 
 export type SearchMode = 'contains' | 'exact' | 'regex'
 
-// Add mock or API data here later without changing the Easy Search UI.
-export const skillTree: SkillCategory[] = []
-
 export function useSkillSearch() {
+  const skills = useSkills()
+  const skillTree = computed<SkillCategory[]>(() => {
+    const categories = new Map<string, SkillCategory>()
+
+    for (const skill of skills.value) {
+      const name = skill.category.trim() || 'Ohne Kategorie'
+      let category = categories.get(name)
+
+      if (!category) {
+        category = { id: name, name, skills: [] }
+        categories.set(name, category)
+      }
+
+      category.skills.push({
+        id: String(skill.id),
+        name: skill.name,
+        description: skill.description,
+      })
+    }
+
+    return Array.from(categories.values())
+  })
   const easyQuery = useState('skill-easy-search-query', () => '')
   const activeEasyQuery = useState('skill-easy-search-active-query', () => '')
 
   function searchSkills(
     query: string,
     mode: SearchMode = 'contains',
-    categories: SkillCategory[] = skillTree,
+    categories: SkillCategory[] = skillTree.value,
   ) {
     const trimmedQuery = query.trim()
     if (!trimmedQuery) {
@@ -60,5 +81,5 @@ export function useSkillSearch() {
     return { categories: matchingCategories, error: '' }
   }
 
-  return { easyQuery, activeEasyQuery, searchSkills }
+  return { easyQuery, activeEasyQuery, searchSkills, skillTree }
 }

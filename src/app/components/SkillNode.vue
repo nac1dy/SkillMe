@@ -4,12 +4,20 @@ defineProps({
   borderColor: {
     type: String,
     default: '#6366f1'
-  }
+  },
+  isMatched: {
+    type: Boolean,
+    default: false
+  },
 })
 </script>
 
 <template>
-  <button class="skill-node" :style="{ '--skill-border-color': borderColor }">
+  <button
+    class="skill-node"
+    :class="{ 'skill-node--matched': isMatched }"
+    :style="{ '--skill-border-color': borderColor }"
+  >
     <span class="skill-node__content">{{ name }}</span>
   </button>
 </template>
@@ -52,5 +60,9 @@ defineProps({
     0% 25%
   );
   background-color: #0f172a;
+}
+
+.skill-node--matched {
+  filter: drop-shadow(0 0 8px var(--color-secondary));
 }
 </style>
