@@ -201,15 +201,7 @@ async function cancelEdit() {
       </div>
     </main>
 
-    <nav class="navigation" aria-label="Main navigation">
-      <NuxtLink to="/" aria-label="Home">
-        Home
-      </NuxtLink>
-
-      <NuxtLink to="/settings" aria-label="Settings">
-        Settings
-      </NuxtLink>
-    </nav>
+    <AppNavigation />
   </div>
 </template>
 

@@ -1,35 +1,111 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue'
+import { useAppSettings } from '../composables/useAppSettings'
+import { skillTree, useSkillSearch } from '../composables/useSkillSearch'
+
+const { easyQuery, activeEasyQuery, searchSkills } = useSkillSearch()
+const { settings } = useAppSettings()
+const easySearchOpen = ref(false)
+
+const easySearchResults = computed(() =>
+  searchSkills(activeEasyQuery.value),
+)
+const matchedSkillIds = computed(() =>
+  new Set(easySearchResults.value.categories.flatMap(category => category.skills.map(skill => skill.id))),
+)
+
+function openSearch() {
+  if (settings.value.easySearch) {
+    easySearchOpen.value = true
+    return
+  }
+
+  navigateTo('/search')
+}
+
+function runEasySearch() {
+  activeEasyQuery.value = easyQuery.value.trim()
+}
+</script>
+
 <template>
   <div class="homepage">
+    <main class="main-content home-main">
+      <header class="home-heading">
+        <p class="widget-card__eyebrow">SkillMe</p>
+        <h1 class="widget-card__title">Dein Skill-Baum</h1>
+        <p class="widget-card__description">Entdecke Skills und baue dein Wissen aus.</p>
+      </header>
 
-    <!-- Hauptbereich -->
-    <main class="main-content">
+      <p v-if="skillTree.length === 0" class="search-status" role="status">
+        Skills werden hier angezeigt, sobald Daten hinterlegt sind.
+      </p>
+      <p v-else-if="activeEasyQuery && matchedSkillIds.size === 0" class="search-status" role="status">
+        Keine Skills für „{{ activeEasyQuery }}“ gefunden.
+      </p>
 
-      <SkillGraph />
+      <div class="skill-tree">
+        <section v-for="category in skillTree" :key="category.id" class="skill-tree__branch">
+          <h2 class="skill-tree__category">{{ category.name }}</h2>
+          <ul class="skill-tree__list">
+            <li
+              v-for="skill in category.skills"
+              :key="skill.id"
+              class="skill-tree__node"
+              :class="{ 'skill-tree__node--matched': matchedSkillIds.has(skill.id) && activeEasyQuery }"
+            >
+              <span class="skill-tree__name">{{ skill.name }}</span>
+              <span class="skill-tree__description">{{ skill.description }}</span>
+            </li>
+          </ul>
+        </section>
+      </div>
 
-      <!-- Suchbutton -->
-      <button class="search-button">
-        🔍
+      <button class="search-button" type="button" aria-label="Skills suchen" @click="openSearch">
+        <span aria-hidden="true">🔍</span>
       </button>
 
-      <!-- Skill hinzufügen -->
-      <NuxtLink to="/addSkill" class="add-button" aria-label="Add skill">
+      <NuxtLink to="/addSkill" class="add-button" aria-label="Skill hinzufügen">
         +
       </NuxtLink>
 
+      <div v-if="easySearchOpen" class="search-overlay" @click.self="easySearchOpen = false">
+        <section class="search-dialog" role="dialog" aria-modal="true" aria-labelledby="easy-search-title">
+          <button
+            type="button"
+            class="search-dialog__close"
+            aria-label="Suche schließen"
+            @click="easySearchOpen = false"
+          >
+            ×
+          </button>
+          <p class="widget-card__eyebrow">Easy Search</p>
+          <h2 id="easy-search-title" class="widget-card__title">Skill finden</h2>
+          <form class="search-form" @submit.prevent="runEasySearch">
+            <label class="search-label" for="easy-query">Suchbegriff</label>
+            <div class="search-input-row">
+              <input
+                id="easy-query"
+                v-model="easyQuery"
+                class="search-input"
+                type="search"
+                placeholder="..."
+                autofocus
+              />
+              <button class="widget-button widget-button--primary" type="submit">Suchen</button>
+            </div>
+          </form>
+          <p class="search-hint">Ergebnisse werden direkt im Skill-Baum hervorgehoben.</p>
+          <p v-if="activeEasyQuery && skillTree.length === 0" class="search-status" role="status">
+            Es sind noch keine Skills zum Durchsuchen hinterlegt.
+          </p>
+          <p v-else-if="activeEasyQuery" class="search-status" role="status">
+            {{ matchedSkillIds.size }} passende Skills
+          </p>
+        </section>
+      </div>
     </main>
 
-    <!-- Navigationsleiste -->
-    <nav class="navigation">
-
-      <NuxtLink to="/">
-        Home
-      </NuxtLink>
-
-      <NuxtLink to="/settings">
-        ⚙️
-      </NuxtLink>
-
-    </nav>
-
+    <AppNavigation />
   </div>
 </template>
