@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useAppSettings } from '../composables/useAppSettings'
 import { skillTree, useSkillSearch } from '../composables/useSkillSearch'
 
 const { easyQuery, activeEasyQuery, searchSkills } = useSkillSearch()
+const { settings } = useAppSettings()
 const easySearchOpen = ref(false)
-const isEasySearchEnabled = false
 
 const easySearchResults = computed(() =>
   searchSkills(activeEasyQuery.value),
@@ -14,7 +15,7 @@ const matchedSkillIds = computed(() =>
 )
 
 function openSearch() {
-  if (isEasySearchEnabled) {
+  if (settings.value.easySearch) {
     easySearchOpen.value = true
     return
   }
