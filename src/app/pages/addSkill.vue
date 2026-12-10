@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { useSkills } from '~/composables/useSkills'
 
 const skillName = ref('')
 const category = ref('')
@@ -46,7 +47,7 @@ function resetColor() {
   statusMessage.value = 'Color reset to default.'
 }
 
-function getNextSkillPosition() {
+function getNextSkillPosition(): { x: number; y: number } {
   const outerSkills = skills.value.filter(skill => skill.id !== 0)
   const positions = Array.from({ length: 8 }, (_, index) => {
     const angle = -Math.PI / 2 + index * Math.PI / 4
@@ -58,7 +59,7 @@ function getNextSkillPosition() {
 
   return positions.find(position =>
     outerSkills.every(skill => Math.hypot(skill.x - position.x, skill.y - position.y) >= 20)
-  ) ?? positions[outerSkills.length % positions.length]
+  ) ?? positions[outerSkills.length % positions.length]!
 }
 
 async function saveSkill() {
@@ -68,15 +69,21 @@ async function saveSkill() {
     return
   }
 
+  const maxId = skills.value.reduce((max, skill) => Math.max(max, skill.id), 0)
   const position = getNextSkillPosition()
-  skills.value.push({
-    id: Math.max(...skills.value.map(skill => skill.id)) + 1,
-    name,
-    category: category.value.trim(),
-    description: description.value.trim(),
-    borderColor: selectedColor.value || '#6366f1',
-    ...position
-  })
+
+  skills.value = [
+    ...skills.value,
+    {
+      id: maxId + 1,
+      name,
+      category: category.value.trim(),
+      description: description.value.trim(),
+      borderColor: selectedColor.value || '#6366f1',
+      x: position?.x,
+      y: position?.y,
+    },
+  ]
 
   await navigateTo('/')
 }
