@@ -41,6 +41,12 @@ function getSkill(id) {
 
 const graphElement = ref(null)
 const graphSize = ref({ width: 520, height: 420 })
+const graphOffset = ref({ x: 0, y: 0 })
+const graphScale = ref(1)
+const activePointerId = ref(null)
+const previousPointerPosition = ref({ x: 0, y: 0 })
+const minimumGraphScale = 0.5
+const maximumGraphScale = 2.5
 
 onMounted(() => {
   const updateSize = () => {
@@ -63,6 +69,52 @@ function getSkillPosition(skill) {
     x: skill.x / 100 * graphSize.value.width,
     y: skill.y / 100 * graphSize.value.height
   }
+}
+
+function startPan(event) {
+  if (event.button !== 2 || event.target.closest('.skill-details')) return
+
+  event.preventDefault()
+  activePointerId.value = event.pointerId
+  previousPointerPosition.value = { x: event.clientX, y: event.clientY }
+  // So bleibt das Ziehen aktiv, auch wenn der Zeiger den Graphen verlässt.
+  graphElement.value.setPointerCapture(event.pointerId)
+}
+
+function movePan(event) {
+  if (event.pointerId !== activePointerId.value) return
+
+  graphOffset.value = {
+    x: graphOffset.value.x + event.clientX - previousPointerPosition.value.x,
+    y: graphOffset.value.y + event.clientY - previousPointerPosition.value.y,
+  }
+  previousPointerPosition.value = { x: event.clientX, y: event.clientY }
+}
+
+function stopPan(event) {
+  if (event.pointerId === activePointerId.value) activePointerId.value = null
+}
+
+function zoomGraph(event) {
+  if (event.target.closest('.skill-details')) return
+
+  const rect = graphElement.value.getBoundingClientRect()
+  const cursorOffset = {
+    x: event.clientX - rect.left - rect.width / 2,
+    y: event.clientY - rect.top - rect.height / 2,
+  }
+  const nextScale = Math.min(
+    maximumGraphScale,
+    Math.max(minimumGraphScale, graphScale.value * Math.exp(-event.deltaY * 0.001)),
+  )
+  const scaleRatio = nextScale / graphScale.value
+
+  // Der Offset gleicht die Skalierung aus, damit der Punkt unter dem Zeiger stehen bleibt.
+  graphOffset.value = {
+    x: cursorOffset.x - (cursorOffset.x - graphOffset.value.x) * scaleRatio,
+    y: cursorOffset.y - (cursorOffset.y - graphOffset.value.y) * scaleRatio,
+  }
+  graphScale.value = nextScale
 }
 
 function getHexagonEdgePoint(from, to) {
@@ -129,41 +181,58 @@ function getConnectionPoints(connection) {
 </script>
 
 <template>
-  <div ref="graphElement" class="skill-graph">
+  <div
+    ref="graphElement"
+    class="skill-graph"
+    :class="{ 'is-panning': activePointerId !== null }"
+    @contextmenu.prevent
+    @pointerdown="startPan"
+    @pointermove="movePan"
+    @pointerup="stopPan"
+    @pointercancel="stopPan"
+    @wheel.prevent="zoomGraph"
+  >
 
-    <!-- Verbindungslinien -->
-    <svg
-      class="connections"
-      :viewBox="`0 0 ${graphSize.width} ${graphSize.height}`"
-    >
-      <line
-        v-for="connection in connections"
-        :key="`${connection.from}-${connection.to}`"
-        :x1="getConnectionPoints(connection).start.x"
-        :y1="getConnectionPoints(connection).start.y"
-        :x2="getConnectionPoints(connection).end.x"
-        :y2="getConnectionPoints(connection).end.y"
-        stroke="white"
-        stroke-width="2"
-      />
-    </svg>
-
-    <!-- Skills -->
     <div
-      v-for="skill in skills"
-      :key="skill.id"
-      class="node-position"
+      class="graph-scene"
       :style="{
-        left: skill.x + '%',
-        top: skill.y + '%'
+        transform: `translate(${graphOffset.x}px, ${graphOffset.y}px) scale(${graphScale})`,
       }"
     >
-      <SkillNode
-        :name="skill.name"
-        :border-color="skill.borderColor"
-        :is-matched="(props.searchActive && matchedSkillIdSet.has(String(skill.id))) || String(props.selectedSkillId) === String(skill.id)"
-        @click="selectSkill(skill)"
-      />
+      <!-- Verbindungslinien -->
+      <svg
+        class="connections"
+        :viewBox="`0 0 ${graphSize.width} ${graphSize.height}`"
+      >
+        <line
+          v-for="connection in connections"
+          :key="`${connection.from}-${connection.to}`"
+          :x1="getConnectionPoints(connection).start.x"
+          :y1="getConnectionPoints(connection).start.y"
+          :x2="getConnectionPoints(connection).end.x"
+          :y2="getConnectionPoints(connection).end.y"
+          stroke="white"
+          stroke-width="2"
+        />
+      </svg>
+
+      <!-- Skills -->
+      <div
+        v-for="skill in skills"
+        :key="skill.id"
+        class="node-position"
+        :style="{
+          left: skill.x + '%',
+          top: skill.y + '%'
+        }"
+      >
+        <SkillNode
+          :name="skill.name"
+          :border-color="skill.borderColor"
+          :is-matched="(props.searchActive && matchedSkillIdSet.has(String(skill.id))) || String(props.selectedSkillId) === String(skill.id)"
+          @click="selectSkill(skill)"
+        />
+      </div>
     </div>
 
     <section v-if="selectedSkill" class="skill-details" aria-live="polite">
@@ -190,6 +259,20 @@ function getConnectionPoints(connection) {
   width: min(100%, 550px);
   height: min(100%, 620px);
   transform: translate(-50%, -50%);
+  cursor: grab;
+  touch-action: none;
+}
+
+.skill-graph.is-panning,
+.skill-graph.is-panning * {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.graph-scene {
+  position: absolute;
+  inset: 0;
+  transform-origin: center;
 }
 
 .connections {
