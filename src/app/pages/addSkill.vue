@@ -24,6 +24,10 @@ const colorPalette = [
   { name: 'Sky', value: '#0ea5e9' },
 ]
 
+/**
+ * Füllt das Formular mit den Beispieldaten einer Vorlage.
+ * @returns {void} Kein Rückgabewert
+ */
 function useTemplate() {
   skillName.value = 'Fundamentals'
   category.value = 'General'
@@ -31,22 +35,39 @@ function useTemplate() {
   statusMessage.value = 'Template loaded.'
 }
 
+/**
+ * Wechselt die Sichtbarkeit der Farbauswahl.
+ * @returns {void} Kein Rückgabewert
+ */
 function toggleColorPalette() {
   showColorPalette.value = !showColorPalette.value
 }
 
+/**
+ * Übernimmt die gewählte Farbe und schließt die Farbauswahl.
+ * @param {{ name: string; value: string }} color Ausgewählte Farbe
+ * @returns {void} Kein Rückgabewert
+ */
 function selectColor(color: { name: string; value: string }) {
   selectedColor.value = color.value
   showColorPalette.value = false
   statusMessage.value = `Color set to ${color.name}.`
 }
 
+/**
+ * Setzt die Farbauswahl zurück auf die Standardfarbe.
+ * @returns {void} Kein Rückgabewert
+ */
 function resetColor() {
   selectedColor.value = ''
   showColorPalette.value = false
   statusMessage.value = 'Color reset to default.'
 }
 
+/**
+ * Ermittelt eine freie Position für einen neuen Skill-Knoten.
+ * @returns {{ x: number; y: number }} Position in Prozent der Graphfläche
+ */
 function getNextSkillPosition(): { x: number; y: number } {
   const outerSkills = skills.value.filter(skill => skill.id !== 0)
   const positions = Array.from({ length: 8 }, (_, index) => {
@@ -62,6 +83,10 @@ function getNextSkillPosition(): { x: number; y: number } {
   ) ?? positions[outerSkills.length % positions.length]!
 }
 
+/**
+ * Validiert und speichert den neuen Skill und kehrt zur Startseite zurück.
+ * @returns {Promise<void>} Abgeschlossene Navigation nach dem Speichern
+ */
 async function saveSkill() {
   const name = skillName.value.trim()
   if (!name) {
@@ -88,6 +113,10 @@ async function saveSkill() {
   await navigateTo('/')
 }
 
+/**
+ * Verwirft die Formulareingaben und kehrt zur Startseite zurück.
+ * @returns {Promise<void>} Abgeschlossene Navigation nach dem Abbruch
+ */
 async function cancelEdit() {
   skillName.value = ''
   category.value = ''
@@ -317,7 +346,7 @@ async function cancelEdit() {
   width: 34px;
   height: 34px;
   border: 2px solid transparent;
-  border-radius: 50%;
+  border-radius: 0;
   transition: transform 160ms ease, border-color 160ms ease;
 }
 
@@ -430,7 +459,7 @@ async function cancelEdit() {
 }
 
 .skill-cancel-btn {
-  border-radius: 50%;
+  border-radius: 0;
 }
 
 .skill-action-btn svg {

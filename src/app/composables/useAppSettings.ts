@@ -1,14 +1,25 @@
+/** Verfügbare Farbmodi der Anwendung. */
 export type AppTheme = 'light' | 'dark'
+
+/** Verfügbare Schriftarten der Anwendung. */
 export type AppFont = 'system' | 'serif' | 'mono'
 
+/** Benutzereinstellungen für Darstellung und Suche. */
 export interface AppSettings {
+  /** Aktiver Farbmodus. */
   theme: AppTheme
+  /** Aktive Schriftart. */
   font: AppFont
+  /** Aktiviert die vereinfachte Suche auf der Startseite. */
   easySearch: boolean
 }
 
 const storageKey = 'skillme-settings'
 
+/**
+ * Stellt den reaktiven Einstellungszustand bereit und synchronisiert ihn mit dem Browser.
+ * @returns {{ settings: import('vue').Ref<AppSettings> }} Reaktive Anwendungseinstellungen
+ */
 export function useAppSettings() {
   const settings = useState<AppSettings>('skillme-settings', () => ({
     theme: 'dark',
@@ -16,6 +27,10 @@ export function useAppSettings() {
     easySearch: false,
   }))
 
+  /**
+   * Überträgt Farbmodus und Schriftart auf das Dokument des Browsers.
+   * @returns {void} Kein Rückgabewert
+   */
   function applySettings() {
     if (!import.meta.client) return
 
@@ -45,6 +60,11 @@ export function useAppSettings() {
   return { settings }
 }
 
+/**
+ * Prüft, ob ein unbekannter Wert alle erforderlichen Anwendungseinstellungen enthält.
+ * @param {unknown} value Zu prüfender Wert
+ * @returns {value is AppSettings} Gibt an, ob der Wert gültige Anwendungseinstellungen darstellt
+ */
 function isAppSettings(value: unknown): value is AppSettings {
   if (typeof value !== 'object' || value === null) return false
 

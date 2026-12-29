@@ -31,10 +31,20 @@ watch(() => props.selectedSkillId, (id) => {
     : skills.value.find(skill => String(skill.id) === String(id)) ?? null
 }, { immediate: true })
 
+/**
+ * Setzt den angeklickten Skill als aktuell ausgewählten Knoten.
+ * @param {import('../composables/useSkills').Skill} skill Ausgewählter Skill
+ * @returns {void} Kein Rückgabewert
+ */
 function selectSkill(skill) {
   selectedSkill.value = skill
 }
 
+/**
+ * Sucht einen Skill anhand seiner numerischen Kennung.
+ * @param {number} id Kennung des gesuchten Skills
+ * @returns {import('../composables/useSkills').Skill | undefined} Gefundener Skill oder undefined
+ */
 function getSkill(id) {
   return skills.value.find(skill => skill.id === id)
 }
@@ -49,6 +59,10 @@ const minimumGraphScale = 0.5
 const maximumGraphScale = 2.5
 
 onMounted(() => {
+  /**
+   * Aktualisiert die gemessene Größe des Skill-Graphen.
+   * @returns {void} Kein Rückgabewert
+   */
   const updateSize = () => {
     if (!graphElement.value) return
 
@@ -64,6 +78,11 @@ onMounted(() => {
   onBeforeUnmount(() => resizeObserver.disconnect())
 })
 
+/**
+ * Berechnet die Pixelposition eines Skills innerhalb des Graphen.
+ * @param {import('../composables/useSkills').Skill} skill Skill mit Prozentkoordinaten
+ * @returns {{ x: number; y: number }} Position in Pixeln
+ */
 function getSkillPosition(skill) {
   return {
     x: skill.x / 100 * graphSize.value.width,
@@ -117,6 +136,12 @@ function zoomGraph(event) {
   graphScale.value = nextScale
 }
 
+/**
+ * Berechnet den Punkt, an dem die Verbindungslinie eine Skill-Sechseckkante erreicht.
+ * @param {import('../composables/useSkills').Skill} from Skill, von dem die Linie ausgeht
+ * @param {import('../composables/useSkills').Skill} to Skill, auf den die Linie zuläuft
+ * @returns {{ x: number; y: number }} Schnittpunkt an der Sechseckkante
+ */
 function getHexagonEdgePoint(from, to) {
   const origin = getSkillPosition(from)
   const target = getSkillPosition(to)
@@ -143,6 +168,12 @@ function getHexagonEdgePoint(from, to) {
       x: edgeEnd.x - edgeStart.x,
       y: edgeEnd.y - edgeStart.y
     }
+    /**
+     * Berechnet das zweidimensionale Kreuzprodukt zweier Vektoren.
+     * @param {{ x: number; y: number }} a Erster Vektor
+     * @param {{ x: number; y: number }} b Zweiter Vektor
+     * @returns {number} Skalarwert des Kreuzprodukts
+     */
     const cross = (a, b) => a.x * b.y - a.y * b.x
     const denominator = cross(direction, edgeVector)
 
@@ -169,6 +200,11 @@ function getHexagonEdgePoint(from, to) {
   return edgePoint
 }
 
+/**
+ * Berechnet beide Endpunkte einer Verbindung zwischen zwei Skills.
+ * @param {{ from: number; to: number }} connection Verbindung mit Start- und Zielkennung
+ * @returns {{ start: { x: number; y: number }; end: { x: number; y: number } }} Pixelkoordinaten beider Endpunkte
+ */
 function getConnectionPoints(connection) {
   const from = getSkill(connection.from)
   const to = getSkill(connection.to)
