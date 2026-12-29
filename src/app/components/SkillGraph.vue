@@ -41,6 +41,18 @@ function selectSkill(skill) {
 }
 
 /**
+ * Entfernt den ausgewählten Skill aus dem Graphen und dem lokalen Speicher.
+ * Der Wurzel-Skill bleibt erhalten, da alle Verbindungen an ihm hängen.
+ * @returns {void} Kein Rückgabewert
+ */
+function deleteSelectedSkill() {
+  if (!selectedSkill.value || selectedSkill.value.id === 0) return
+
+  skills.value = skills.value.filter(skill => skill.id !== selectedSkill.value.id)
+  selectedSkill.value = null
+}
+
+/**
  * Sucht einen Skill anhand seiner numerischen Kennung.
  * @param {number} id Kennung des gesuchten Skills
  * @returns {import('../composables/useSkills').Skill | undefined} Gefundener Skill oder undefined
@@ -282,6 +294,17 @@ function getConnectionPoints(connection) {
       </button>
       <h2>{{ selectedSkill.name }}</h2>
       <p>{{ selectedSkill.description || 'Keine Beschreibung hinterlegt.' }}</p>
+      <div class="skill-details__actions">
+        <button type="button" class="skill-details__button">Bearbeiten</button>
+        <button
+          v-if="selectedSkill.id !== 0"
+          type="button"
+          class="skill-details__button skill-details__button--delete"
+          @click="deleteSelectedSkill"
+        >
+          Löschen
+        </button>
+      </div>
     </section>
 
   </div>
@@ -330,16 +353,16 @@ function getConnectionPoints(connection) {
   top: 16px;
   left: 50%;
   width: min(360px, calc(100% - 32px));
-  padding: 16px 40px 16px 16px;
+  padding: 16px;
   transform: translateX(-50%);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-medium);
+  border-radius: 0;
   background-color: var(--color-background);
   box-shadow: 0 12px 28px rgb(0 0 0 / 30%);
 }
 
 .skill-details h2 {
-  margin: 0 0 6px;
+  margin: 0 32px 6px 0;
   font-size: 1rem;
 }
 
@@ -357,7 +380,7 @@ function getConnectionPoints(connection) {
   width: 28px;
   height: 28px;
   border: none;
-  border-radius: var(--radius-small);
+  border-radius: 0;
   background: transparent;
   color: var(--color-text);
   font-size: 1.25rem;
@@ -366,5 +389,34 @@ function getConnectionPoints(connection) {
 
 .skill-details__close:hover {
   background-color: var(--color-surface);
+}
+
+.skill-details__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.skill-details__button {
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 0;
+  background-color: var(--color-surface);
+  color: var(--color-text);
+}
+
+.skill-details__button:hover {
+  border-color: var(--color-secondary);
+}
+
+.skill-details__button--delete {
+  color: #f87171;
+}
+
+.skill-details__button:focus-visible {
+  outline: 3px solid var(--color-secondary);
+  outline-offset: 3px;
 }
 </style>
