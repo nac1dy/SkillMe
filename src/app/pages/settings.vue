@@ -10,6 +10,7 @@ import {
   type Skill,
 } from '../composables/useSkills'
 
+/** Unterstützte Dateiformate für den Skill-Export. */
 type ExportFormat = 'json' | 'csv'
 
 const { settings } = useAppSettings()
@@ -29,6 +30,10 @@ const fonts: { id: AppFont, label: string, preview: string }[] = [
 const exportFormat = ref<ExportFormat>('json')
 const exportStatus = ref('')
 
+/**
+ * Erstellt den gemeinsamen Dateninhalt für JSON- und CSV-Exporte.
+ * @returns {{ exportedAt: string; app: string; skillCount: number; skills: Skill[] }} Exportdaten mit Zeitstempel und Skills
+ */
 function buildSkillsExportPayload() {
   return {
     exportedAt: new Date().toISOString(),
@@ -38,12 +43,22 @@ function buildSkillsExportPayload() {
   }
 }
 
+/**
+ * Maskiert einen Wert als CSV-Feld und umschließt ihn mit Anführungszeichen.
+ * @param {unknown} value Zu maskierender Wert
+ * @returns {string} Maskiertes CSV-Feld
+ */
 function escapeCsvValue(value: unknown): string {
   const str = String(value ?? '')
   const escaped = str.replaceAll('"', '""')
   return `"${escaped}"`
 }
 
+/**
+ * Serialisiert den aktuellen Skill-Bestand im ausgewählten Exportformat.
+ * @param {ExportFormat} format Gewünschtes Exportformat
+ * @returns {{ content: string; mimeType: string; extension: string; count: number }} Dateiinhalt und Metadaten des Exports
+ */
 function formatSkillsExportData(format: ExportFormat): { content: string, mimeType: string, extension: string, count: number } {
   const payload = buildSkillsExportPayload()
 
@@ -70,6 +85,10 @@ function formatSkillsExportData(format: ExportFormat): { content: string, mimeTy
   }
 }
 
+/**
+ * Lädt den formatierten Export als Datei herunter.
+ * @returns {void} Kein Rückgabewert
+ */
 function downloadExport() {
   if (!import.meta.client) return
 
@@ -89,6 +108,10 @@ function downloadExport() {
   exportStatus.value = `${count} Skill(s) als ${extension.toUpperCase()} heruntergeladen.`
 }
 
+/**
+ * Kopiert den formatierten Export in die Zwischenablage.
+ * @returns {Promise<void>} Abgeschlossener Kopiervorgang
+ */
 async function copyExportToClipboard() {
   if (!import.meta.client || !navigator.clipboard) return
 

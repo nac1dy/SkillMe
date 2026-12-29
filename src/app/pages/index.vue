@@ -21,6 +21,10 @@ const matchedSkillIds = computed(() =>
 )
 const selectedSkillId = ref<string | null>(null)
 
+/**
+ * Öffnet die Easy-Search-Ansicht oder navigiert zur erweiterten Suche.
+ * @returns {void | Promise<void>} Navigationsvorgang, falls die erweiterte Suche geöffnet wird
+ */
 function openSearch() {
   if (settings.value.easySearch) {
     easySearchOpen.value = true
@@ -30,6 +34,10 @@ function openSearch() {
   navigateTo('/search')
 }
 
+/**
+ * Übernimmt die Easy-Search-Abfrage und wählt einen einzelnen Treffer direkt aus.
+ * @returns {void} Kein Rückgabewert
+ */
 function runEasySearch() {
   const query = easyQuery.value.trim()
   const matches = searchSkills(query).categories.flatMap(category => category.skills)
