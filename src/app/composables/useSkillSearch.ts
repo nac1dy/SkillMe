@@ -1,19 +1,32 @@
 import { computed } from 'vue'
 
+/** Einzelner Skill, der in Suchergebnissen angezeigt werden kann. */
 interface Skill {
+  /** String-Kennung des Skills. */
   id: string
+  /** Anzeigename des Skills. */
   name: string
+  /** Beschreibung des Skills. */
   description: string
 }
 
+/** Gruppierung der Skills nach Kategorie. */
 export interface SkillCategory {
+  /** Eindeutige Kennung der Kategorie. */
   id: string
+  /** Anzeigename der Kategorie. */
   name: string
+  /** Skills dieser Kategorie. */
   skills: Skill[]
 }
 
+/** Unterstützte Vergleichsarten der Skill-Suche. */
 export type SearchMode = 'contains' | 'exact' | 'regex'
 
+/**
+ * Erstellt den kategorisierten Suchindex und stellt Suchzustand sowie Suchfunktion bereit.
+ * @returns {{ easyQuery: import('vue').Ref<string>; activeEasyQuery: import('vue').Ref<string>; searchSkills: (query: string, mode?: SearchMode, categories?: SkillCategory[]) => { categories: SkillCategory[]; error: string }; skillTree: import('vue').ComputedRef<SkillCategory[]> }} Suchzustand, Suchfunktion und kategorisierte Skills
+ */
 export function useSkillSearch() {
   const skills = useSkills()
   const skillTree = computed<SkillCategory[]>(() => {
@@ -40,6 +53,13 @@ export function useSkillSearch() {
   const easyQuery = useState('skill-easy-search-query', () => '')
   const activeEasyQuery = useState('skill-easy-search-active-query', () => '')
 
+  /**
+   * Sucht Skills nach Name oder Beschreibung und gruppiert Treffer nach Kategorie.
+   * @param {string} query Suchbegriff
+   * @param {SearchMode} [mode='contains'] Vergleichsart
+   * @param {SkillCategory[]} [categories=skillTree.value] Zu durchsuchende Kategorien
+   * @returns {{ categories: SkillCategory[]; error: string }} Treffer und gegebenenfalls eine Fehlermeldung
+   */
   function searchSkills(
     query: string,
     mode: SearchMode = 'contains',

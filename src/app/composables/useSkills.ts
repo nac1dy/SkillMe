@@ -1,13 +1,27 @@
+/**
+ * Beschreibt einen Skill im Skill-Baum.
+ */
 export interface Skill {
+  /** Eindeutige numerische Kennung. */
   id: number
+  /** Anzeigename des Skills. */
   name: string
+  /** Zugeordnete Kategorie. */
   category: string
+  /** Ausführliche Beschreibung des Skills. */
   description: string
+  /** Rahmenfarbe des Skill-Knotens als CSS-Farbwert. */
   borderColor: string
+  /** Horizontale Position im Skill-Baum in Prozent. */
   x: number
+  /** Vertikale Position im Skill-Baum in Prozent. */
   y: number
 }
 
+/**
+ * Liefert den anwendungsweit geteilten Zustand der Skills.
+ * @returns {import('vue').Ref<Skill[]>} Reaktiver Skill-Bestand
+ */
 const storageKey = 'skillme-skills'
 
 export function useSkills() {

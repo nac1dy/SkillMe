@@ -8,6 +8,10 @@ const mode = ref<SearchMode>('contains')
 const hasSearched = ref(false)
 const results = computed(() => searchSkills(query.value, mode.value))
 
+/**
+ * Markiert die Suchseite als abgesendet, damit Ergebnisse angezeigt werden.
+ * @returns {void} Kein Rückgabewert
+ */
 function runSearch() {
   hasSearched.value = true
 }
