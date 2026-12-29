@@ -317,7 +317,7 @@ async function cancelEdit() {
   width: 34px;
   height: 34px;
   border: 2px solid transparent;
-  border-radius: 50%;
+  border-radius: 0;
   transition: transform 160ms ease, border-color 160ms ease;
 }
 
@@ -430,7 +430,7 @@ async function cancelEdit() {
 }
 
 .skill-cancel-btn {
-  border-radius: 50%;
+  border-radius: 0;
 }
 
 .skill-action-btn svg {

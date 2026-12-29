@@ -16,10 +16,10 @@ sollen die gemeinsamen Design-Tokens und Komponentenklassen aus
 - **Aktionen:** `.widget-card__footer`, `.widget-button`,
   `.widget-button--primary`
 
-Farben, Hintergründe und Radien sollen die zentralen CSS-Variablen wie
-`--color-surface`, `--color-text-muted`, `--color-border` und
-`--radius-medium` nutzen. So bleibt das Erscheinungsbild über Widgets hinweg
-konsistent.
+Farben und Hintergründe sollen die zentralen CSS-Variablen wie
+`--color-surface`, `--color-text-muted` und `--color-border` nutzen. Flächen,
+Steuerelemente und Statusmarkierungen haben eckige Kanten; keine abgerundeten
+Ecken verwenden.
 
 ## Beispiel
 
