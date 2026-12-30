@@ -19,11 +19,11 @@ const appliedEasySearchResults = computed(() =>
 const matchedSkillIds = computed(() =>
   appliedEasySearchResults.value.categories.flatMap(category => category.skills.map(skill => skill.id)),
 )
-const selectedSkillId = ref<string | null>(null)
+const selectedSkillId = ref<string | undefined>(undefined)
 
 /**
- * Öffnet die Easy-Search-Ansicht oder navigiert zur erweiterten Suche.
- * @returns {void | Promise<void>} Navigationsvorgang, falls die erweiterte Suche geöffnet wird
+- Öffnet die Easy-Search-Ansicht oder navigiert zur erweiterten Suche.
+- @returns {void | Promise<void>} Navigationsvorgang, falls die erweiterte Suche geöffnet wird
  */
 function openSearch() {
   if (settings.value.easySearch) {
@@ -31,19 +31,20 @@ function openSearch() {
     return
   }
 
-  navigateTo('/search')
+  return navigateTo('/search')
 }
 
 /**
- * Übernimmt die Easy-Search-Abfrage und wählt einen einzelnen Treffer direkt aus.
- * @returns {void} Kein Rückgabewert
+- Übernimmt die Easy-Search-Abfrage und wählt einen einzelnen Treffer direkt aus.
+- @returns {void} Kein Rückgabewert
  */
 function runEasySearch() {
   const query = easyQuery.value.trim()
   const matches = searchSkills(query).categories.flatMap(category => category.skills)
+  const firstMatch = matches.length === 1 ? matches[0] : undefined
 
   activeEasyQuery.value = query
-  selectedSkillId.value = matches.length === 1 ? matches[0].id : null
+  selectedSkillId.value = firstMatch ? String(firstMatch.id) : undefined
   easySearchOpen.value = false
 }
 </script>
@@ -72,21 +73,38 @@ function runEasySearch() {
       />
 
       <button class="search-button" type="button" aria-label="Skills suchen" @click="openSearch">
-        <span aria-hidden="true">🔍</span>
-      </button>
-
-      <NuxtLink to="/addSkill" class="add-button" aria-label="Skill hinzufügen">
         <svg
+          class="search-button__icon"
+          width="24"
+          height="24"
           viewBox="0 0 24 24"
-          width="28"
-          height="28"
           fill="none"
           stroke="currentColor"
           stroke-width="2"
           stroke-linecap="round"
+          stroke-linejoin="round"
           aria-hidden="true"
         >
-          <path d="M12 5v14M5 12h14" />
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+      </button>
+
+      <NuxtLink to="/addSkill" class="add-button" aria-label="Skill hinzufügen">
+        <svg
+          class="add-button__icon"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <line x1="12" y1="5" x2="12" y2="19" />
+          <line x1="5" y1="12" x2="19" y2="12" />
         </svg>
       </NuxtLink>
 
