@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useSkills } from '~/composables/useSkills'
 
+const route = useRoute()
 const skillName = ref('')
 const category = ref('')
 const description = ref('')
@@ -9,6 +10,16 @@ const selectedColor = ref('')
 const showColorPalette = ref(false)
 const statusMessage = ref('')
 const skills = useSkills()
+const isEditing = computed(() => route.query.id !== undefined)
+const editingSkill = computed(() => {
+  const queryId = route.query.id
+  if (typeof queryId !== 'string' || queryId.trim() === '') return undefined
+
+  const id = Number(queryId)
+  if (!Number.isSafeInteger(id)) return undefined
+
+  return skills.value.find(skill => skill.id === id)
+})
 
 const hexagonLabel = computed(() => {
   const trimmed = skillName.value.trim()
@@ -23,6 +34,37 @@ const colorPalette = [
   { name: 'Rose', value: '#f43f5e' },
   { name: 'Sky', value: '#0ea5e9' },
 ]
+
+/**
+ * Lädt die gespeicherten Werte des Skills in das Formular.
+ * So bleibt die Bearbeitung mit den aktuellen Daten verknüpft, auch wenn der
+ * Skill-Bestand erst nach dem Mounten aus dem lokalen Speicher geladen wird.
+ * @returns {void} Kein Rückgabewert
+ */
+function loadSkillForEditing() {
+  if (!isEditing.value) return
+
+  const skill = editingSkill.value
+  if (!skill) {
+    statusMessage.value = 'Skill not found.'
+    return
+  }
+
+  if (skill.id === 0) {
+    statusMessage.value = 'The root skill cannot be edited.'
+    return
+  }
+
+  skillName.value = skill.name
+  category.value = skill.category
+  description.value = skill.description
+  selectedColor.value = skill.borderColor
+  statusMessage.value = ''
+}
+
+// Skills können nach dem ersten Render aus localStorage eintreffen; deshalb
+// beobachten wir den gefundenen Datensatz und nicht nur die URL-Kennung.
+watch(editingSkill, loadSkillForEditing, { immediate: true })
 
 /**
  * Füllt das Formular mit den Beispieldaten einer Vorlage.
@@ -84,13 +126,40 @@ function getNextSkillPosition(): { x: number; y: number } {
 }
 
 /**
- * Validiert und speichert den neuen Skill und kehrt zur Startseite zurück.
+ * Validiert und erstellt oder aktualisiert einen Skill und kehrt danach zurück.
  * @returns {Promise<void>} Abgeschlossene Navigation nach dem Speichern
  */
 async function saveSkill() {
   const name = skillName.value.trim()
   if (!name) {
     statusMessage.value = 'Please enter a skill name.'
+    return
+  }
+
+  if (isEditing.value) {
+    const skillToUpdate = editingSkill.value
+    if (!skillToUpdate) {
+      statusMessage.value = 'Skill not found.'
+      return
+    }
+    if (skillToUpdate.id === 0) {
+      statusMessage.value = 'The root skill cannot be edited.'
+      return
+    }
+
+    // ID und Graphposition bleiben stabil; nur eine explizit gewählte Farbe
+    // ersetzt die vorhandene, während "Reset" wie beim Anlegen Indigo setzt.
+    skills.value = skills.value.map(skill => skill.id === skillToUpdate.id
+      ? {
+          ...skill,
+          name,
+          category: category.value.trim(),
+          description: description.value.trim(),
+          borderColor: selectedColor.value || '#6366f1',
+        }
+      : skill)
+
+    await navigateTo('/')
     return
   }
 
@@ -213,7 +282,11 @@ async function cancelEdit() {
           </p>
 
           <div class="skill-actions">
-            <button type="submit" class="skill-action-btn" aria-label="Save skill">
+            <button
+              type="submit"
+              class="skill-action-btn"
+              :aria-label="isEditing ? 'Update skill' : 'Save skill'"
+            >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
                 <polyline points="17 21 17 13 7 13 7 21" />
