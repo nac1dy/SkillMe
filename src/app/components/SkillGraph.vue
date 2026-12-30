@@ -279,7 +279,6 @@ function getConnectionPoints(connection) {
             :y1="getConnectionPoints(connection).start.y"
             :x2="getConnectionPoints(connection).end.x"
             :y2="getConnectionPoints(connection).end.y"
-            stroke="white"
             stroke-width="2"
           />
         </svg>
@@ -372,6 +371,10 @@ function getConnectionPoints(connection) {
   height: 100%;
   inset: 0;
   pointer-events: none;
+}
+
+.connections line {
+  stroke: var(--color-connection);
 }
 
 .node-position {
