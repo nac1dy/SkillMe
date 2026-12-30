@@ -1,6 +1,8 @@
 import { mount, flushPromises } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import SkillForm from '../app/pages/addSkill.vue'
+import SkillGraph from '../app/components/SkillGraph.vue'
 
 interface TestSkill {
   id: number
@@ -13,7 +15,7 @@ interface TestSkill {
 }
 
 const mockSkills = vi.hoisted(() => ({
-  value: [] as TestSkill[],
+  current: { value: [] as TestSkill[] },
 }))
 const mockRoute = vi.hoisted(() => ({
   query: { id: '2' },
@@ -21,7 +23,7 @@ const mockRoute = vi.hoisted(() => ({
 const mockNavigateTo = vi.hoisted(() => vi.fn())
 
 vi.mock('~/composables/useSkills', () => ({
-  useSkills: () => mockSkills,
+  useSkills: () => mockSkills.current,
 }))
 
 const initialSkills: TestSkill[] = [
@@ -45,6 +47,8 @@ const initialSkills: TestSkill[] = [
   },
 ]
 
+// Position und Farbe sind absichtlich Teil des Fixtures: beim Editieren dürfen
+// sie sich nicht wie beim Anlegen eines neuen Knotens verändern.
 function mountSkillForm() {
   return mount(SkillForm, {
     global: {
@@ -57,11 +61,21 @@ function mountSkillForm() {
 
 describe('Skill bearbeiten', () => {
   beforeEach(() => {
-    mockSkills.value = structuredClone(initialSkills)
+    mockSkills.current = ref(structuredClone(initialSkills))
     mockRoute.query.id = '2'
     mockNavigateTo.mockReset()
     vi.stubGlobal('useRoute', () => mockRoute)
     vi.stubGlobal('navigateTo', mockNavigateTo)
+    vi.stubGlobal('useSkills', () => mockSkills.current)
+    vi.stubGlobal('computed', computed)
+    vi.stubGlobal('onBeforeUnmount', onBeforeUnmount)
+    vi.stubGlobal('onMounted', onMounted)
+    vi.stubGlobal('ref', ref)
+    vi.stubGlobal('watch', watch)
+    vi.stubGlobal('ResizeObserver', class {
+      observe() {}
+      disconnect() {}
+    })
   })
 
   afterEach(() => {
@@ -88,14 +102,46 @@ describe('Skill bearbeiten', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
 
-    expect(mockSkills.value).toHaveLength(2)
-    expect(mockSkills.value[1]).toEqual({
+    expect(mockSkills.current.value).toHaveLength(2)
+    expect(mockSkills.current.value[1]).toEqual({
       ...initialSkills[1],
       name: 'Bouldern',
       category: 'Sport',
       description: 'Technik trainieren.',
     })
     expect(mockNavigateTo).toHaveBeenCalledWith('/')
+  })
+
+  it('setzt die Skill-Farbe beim Zurücksetzen auf Indigo', async () => {
+    const wrapper = mountSkillForm()
+    await wrapper.get('.skill-color-btn').trigger('click')
+    await wrapper.get('.skill-swatch-reset').trigger('click')
+    await wrapper.get('form').trigger('submit')
+
+    expect(mockSkills.current.value[1].borderColor).toBe('#6366f1')
+  })
+
+  it('öffnet aus den Skill-Details genau den ausgewählten Skill zum Bearbeiten', async () => {
+    const wrapper = mount(SkillGraph)
+    const skillNodes = wrapper.findAll('.skill-node')
+    expect(skillNodes).toHaveLength(2)
+    await skillNodes[1].trigger('click')
+
+    await wrapper.get('.skill-details__button').trigger('click')
+
+    expect(mockNavigateTo).toHaveBeenCalledWith('/addSkill?id=2')
+  })
+
+  it('legt bei einer unbekannten Kennung keinen neuen Skill an', async () => {
+    mockRoute.query.id = '999'
+    const wrapper = mountSkillForm()
+    await wrapper.get('#skill-name').setValue('Unbekannt')
+
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.get('[role="status"]').text()).toContain('Skill not found.')
+    expect(mockSkills.current.value).toEqual(initialSkills)
+    expect(mockNavigateTo).not.toHaveBeenCalled()
   })
 
   it('speichert keine Änderungen, wenn der Name leer ist', async () => {
@@ -105,7 +151,7 @@ describe('Skill bearbeiten', () => {
     await wrapper.get('form').trigger('submit')
 
     expect(wrapper.get('[role="status"]').text()).toContain('Please enter a skill name.')
-    expect(mockSkills.value).toEqual(initialSkills)
+    expect(mockSkills.current.value).toEqual(initialSkills)
     expect(mockNavigateTo).not.toHaveBeenCalled()
   })
 })

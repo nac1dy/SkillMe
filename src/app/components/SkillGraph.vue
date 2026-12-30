@@ -41,6 +41,17 @@ function selectSkill(skill) {
 }
 
 /**
+ * Öffnet das Formular mit der Kennung des ausgewählten Skills, damit es den
+ * vorhandenen Knoten bearbeitet, statt beim Speichern einen zweiten anzulegen.
+ * @returns {Promise<void>} Abgeschlossene Navigation zum Bearbeitungsformular
+ */
+async function editSelectedSkill() {
+  if (!selectedSkill.value) return
+
+  await navigateTo(`/addSkill?id=${selectedSkill.value.id}`)
+}
+
+/**
  * Entfernt den ausgewählten Skill aus dem Graphen und dem lokalen Speicher.
  * Der Wurzel-Skill bleibt erhalten, da alle Verbindungen an ihm hängen.
  * @returns {void} Kein Rückgabewert
@@ -295,7 +306,13 @@ function getConnectionPoints(connection) {
       <h2>{{ selectedSkill.name }}</h2>
       <p>{{ selectedSkill.description || 'Keine Beschreibung hinterlegt.' }}</p>
       <div class="skill-details__actions">
-        <button type="button" class="skill-details__button">Bearbeiten</button>
+        <button
+          type="button"
+          class="skill-details__button"
+          @click="editSelectedSkill"
+        >
+          Bearbeiten
+        </button>
         <button
           v-if="selectedSkill.id !== 0"
           type="button"

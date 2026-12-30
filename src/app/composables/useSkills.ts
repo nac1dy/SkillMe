@@ -58,6 +58,7 @@ export function useSkills() {
       storageLoaded.value = true
     })
 
+    // Der gemeinsame Watcher persistiert auch Bearbeitungen, weil sie den Skill-Bestand ersetzen.
     watch(skills, (value) => {
       if (!storageLoaded.value || !storageWritable.value) return
 
