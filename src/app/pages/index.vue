@@ -76,7 +76,18 @@ function runEasySearch() {
       </button>
 
       <NuxtLink to="/addSkill" class="add-button" aria-label="Skill hinzufügen">
-        +
+        <svg
+          viewBox="0 0 24 24"
+          width="28"
+          height="28"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
       </NuxtLink>
 
       <div v-if="easySearchOpen" class="search-overlay" @click.self="easySearchOpen = false">

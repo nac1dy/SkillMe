@@ -132,6 +132,25 @@ describe('Skill bearbeiten', () => {
     expect(mockNavigateTo).toHaveBeenCalledWith('/addSkill?id=2')
   })
 
+  it('bietet für den Root-Skill Ich keine Bearbeitungsaktion an', async () => {
+    const wrapper = mount(SkillGraph)
+    await wrapper.findAll('.skill-node')[0].trigger('click')
+
+    expect(wrapper.find('.skill-details__button').exists()).toBe(false)
+  })
+
+  it('verhindert die Bearbeitung von Ich auch bei direktem Formularaufruf', async () => {
+    mockRoute.query.id = '0'
+    const wrapper = mountSkillForm()
+    await wrapper.get('#skill-name').setValue('Anderer Name')
+
+    await wrapper.get('form').trigger('submit')
+
+    expect(wrapper.get('[role="status"]').text()).toContain('The root skill cannot be edited.')
+    expect(mockSkills.current.value).toEqual(initialSkills)
+    expect(mockNavigateTo).not.toHaveBeenCalled()
+  })
+
   it('legt bei einer unbekannten Kennung keinen neuen Skill an', async () => {
     mockRoute.query.id = '999'
     const wrapper = mountSkillForm()

@@ -50,6 +50,11 @@ function loadSkillForEditing() {
     return
   }
 
+  if (skill.id === 0) {
+    statusMessage.value = 'The root skill cannot be edited.'
+    return
+  }
+
   skillName.value = skill.name
   category.value = skill.category
   description.value = skill.description
@@ -135,6 +140,10 @@ async function saveSkill() {
     const skillToUpdate = editingSkill.value
     if (!skillToUpdate) {
       statusMessage.value = 'Skill not found.'
+      return
+    }
+    if (skillToUpdate.id === 0) {
+      statusMessage.value = 'The root skill cannot be edited.'
       return
     }
 

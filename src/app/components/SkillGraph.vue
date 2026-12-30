@@ -46,7 +46,7 @@ function selectSkill(skill) {
  * @returns {Promise<void>} Abgeschlossene Navigation zum Bearbeitungsformular
  */
 async function editSelectedSkill() {
-  if (!selectedSkill.value) return
+  if (!selectedSkill.value || selectedSkill.value.id === 0) return
 
   await navigateTo(`/addSkill?id=${selectedSkill.value.id}`)
 }
@@ -307,6 +307,7 @@ function getConnectionPoints(connection) {
       <p>{{ selectedSkill.description || 'Keine Beschreibung hinterlegt.' }}</p>
       <div class="skill-details__actions">
         <button
+          v-if="selectedSkill.id !== 0"
           type="button"
           class="skill-details__button"
           @click="editSelectedSkill"
