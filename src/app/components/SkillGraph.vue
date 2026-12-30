@@ -78,8 +78,13 @@ onMounted(() => {
   const updateSize = () => {
     if (!graphElement.value) return
 
-    const rect = graphElement.value.getBoundingClientRect()
-    graphSize.value = { width: rect.width, height: rect.height }
+    const container = graphElement.value.parentElement
+    if (!container) return
+
+    graphSize.value = {
+      width: Math.min(container.clientWidth, 550),
+      height: Math.min(container.clientHeight, 620),
+    }
   }
 
   updateSize()
@@ -238,48 +243,53 @@ function getConnectionPoints(connection) {
     @pointermove="movePan"
     @pointerup="stopPan"
     @pointercancel="stopPan"
-    @wheel.prevent="zoomGraph"
+    @wheel.stop.prevent="zoomGraph"
   >
 
     <div
       class="graph-scene"
-      :style="{
-        transform: `translate(${graphOffset.x}px, ${graphOffset.y}px) scale(${graphScale})`,
-      }"
+      :style="{ width: `${graphSize.width}px`, height: `${graphSize.height}px` }"
     >
-      <!-- Verbindungslinien -->
-      <svg
-        class="connections"
-        :viewBox="`0 0 ${graphSize.width} ${graphSize.height}`"
-      >
-        <line
-          v-for="connection in connections"
-          :key="`${connection.from}-${connection.to}`"
-          :x1="getConnectionPoints(connection).start.x"
-          :y1="getConnectionPoints(connection).start.y"
-          :x2="getConnectionPoints(connection).end.x"
-          :y2="getConnectionPoints(connection).end.y"
-          stroke="white"
-          stroke-width="2"
-        />
-      </svg>
-
-      <!-- Skills -->
       <div
-        v-for="skill in skills"
-        :key="skill.id"
-        class="node-position"
+        class="graph-world"
         :style="{
-          left: skill.x + '%',
-          top: skill.y + '%'
+          transform: `translate(${graphOffset.x}px, ${graphOffset.y}px) scale(${graphScale})`,
         }"
       >
-        <SkillNode
-          :name="skill.name"
-          :border-color="skill.borderColor"
-          :is-matched="(props.searchActive && matchedSkillIdSet.has(String(skill.id))) || String(props.selectedSkillId) === String(skill.id)"
-          @click="selectSkill(skill)"
-        />
+        <!-- Verbindungslinien -->
+        <svg
+          class="connections"
+          :viewBox="`0 0 ${graphSize.width} ${graphSize.height}`"
+        >
+          <line
+            v-for="connection in connections"
+            :key="`${connection.from}-${connection.to}`"
+            :x1="getConnectionPoints(connection).start.x"
+            :y1="getConnectionPoints(connection).start.y"
+            :x2="getConnectionPoints(connection).end.x"
+            :y2="getConnectionPoints(connection).end.y"
+            stroke="white"
+            stroke-width="2"
+          />
+        </svg>
+
+        <!-- Skills -->
+        <div
+          v-for="skill in skills"
+          :key="skill.id"
+          class="node-position"
+          :style="{
+            left: skill.x + '%',
+            top: skill.y + '%'
+          }"
+        >
+          <SkillNode
+            :name="skill.name"
+            :border-color="skill.borderColor"
+            :is-matched="(props.searchActive && matchedSkillIdSet.has(String(skill.id))) || String(props.selectedSkillId) === String(skill.id)"
+            @click="selectSkill(skill)"
+          />
+        </div>
       </div>
     </div>
 
@@ -313,11 +323,8 @@ function getConnectionPoints(connection) {
 <style scoped>
 .skill-graph {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: min(100%, 550px);
-  height: min(100%, 620px);
-  transform: translate(-50%, -50%);
+  inset: clamp(120px, 22%, 180px) 16px 16px;
+  overflow: clip;
   cursor: grab;
   touch-action: none;
 }
@@ -329,6 +336,13 @@ function getConnectionPoints(connection) {
 }
 
 .graph-scene {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.graph-world {
   position: absolute;
   inset: 0;
   transform-origin: center;
